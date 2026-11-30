@@ -20,6 +20,22 @@ enum ServerPackageDefaults {
             let config = ServerConfig.externallyManagedProcess(logLevel: .info)
             let logger = try? StandardLogger(name: config.name, minimumLevel: config.logLevel)
             """,
+
+            3: """
+            import HTTP
+            import Server
+            import Loggers
+
+            let config = ServerConfig.externallyManagedProcess(logLevel: .info)
+            let logger = try? StandardLogger(
+                name: config.name,
+                minimumLevel: config.logLevel,
+                writeMode: .reset()
+            )
+            // use for ip addr aliasing (log anonymization)
+            // let aliasbank = LogAliasBank()
+            let activity: HTTPActivityCallback? = try? ServerActivityLog.files(minimumLevel: config.logLevel)
+            """,
         ]
 
         /// Latest state.swift template (current default).
@@ -37,7 +53,7 @@ enum ServerPackageDefaults {
         )
         // use for ip addr aliasing (log anonymization)
         // let aliasbank = LogAliasBank()
-        let activity: HTTPActivityCallback? = try? ServerActivityLog.files(minimumLevel: config.logLevel)
+        let events: ServerEventCallback? = try? ServerEventLog.files(minimumLevel: config.logLevel)
         """
 
         /// All templates we consider "safe to auto-upgrade from".
@@ -108,7 +124,8 @@ enum ServerPackageDefaults {
             )
 
         static func template(
-            throwingProcess: Bool
+            throwingProcess: Bool,
+            eventsArgument: String = "events: events"
         ) -> String {
             let run = throwingProcess
                 ? "try await process.throwing.run()"
@@ -124,7 +141,7 @@ enum ServerPackageDefaults {
                         config: config,
                         routes: try routes(),
                         logger: logger,
-                        activity: activity
+                        \(eventsArgument)
                     )
 
                     \(run)
@@ -133,8 +150,14 @@ enum ServerPackageDefaults {
             """
         }
 
+        /// Includes the latest templates from before `ServerEvent` replaced the activity callback.
         static var upgradeable: [String] {
-            previous.map { $1 }
+            previous.map { $1 } + [false, true].map {
+                template(
+                    throwingProcess: $0,
+                    eventsArgument: "activity: activity"
+                )
+            }
         }
     }
 }
