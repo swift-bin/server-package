@@ -17,11 +17,9 @@ struct PackageTemplate {
                 //     content: ServerPackageDefaults.Runtime.latest
                 // ),
                 TemplateFile(
-                    name: "app.swift",
+                    name: "bin.swift",
                     path: .init(["Sources", config.name]),
-                    content: ServerPackageDefaults.App.template(
-                        throwingProcess: config.throwingProcess
-                    )
+                    content: ServerPackageDefaults.App.latest
                 ),
                 TemplateFile(
                     name: "routes.swift",
@@ -32,8 +30,12 @@ struct PackageTemplate {
                     import Server
                     // import Milieu
 
-                    public func routes() throws -> [Route] {
-                        return []
+                    extension App {
+                        static func routes(
+                            _ state: State
+                        ) throws -> [Route] {
+                            []
+                        }
                     }
 
                     // public func routes() throws -> [Route] {

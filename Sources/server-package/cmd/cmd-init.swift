@@ -14,7 +14,6 @@ struct ServerPackageOptions:
     let version: Int
     let style: PackageGenerationStyle
     let keepSwiftTests: Bool
-    let throwingProcess: Bool
     let manifestPolicy: PackageManifestPolicy
     let yes: Bool
 
@@ -33,7 +32,6 @@ struct ServerPackageOptions:
         self.version = arguments.version
         self.style = arguments.style
         self.keepSwiftTests = arguments.keepSwiftTests
-        self.throwingProcess = arguments.throwingProcess
         self.manifestPolicy = arguments.manifestPolicy
         self.yes = arguments.yes
     }
@@ -68,11 +66,6 @@ struct ServerPackageOptions:
         )
         var keepSwiftTests: Bool
 
-        @Flag(
-            "throwing-process",
-            help: "Generate the server entrypoint using process.throwing.run()."
-        )
-        var throwingProcess: Bool
 
         @Opt(
             "package-manifest",
@@ -108,7 +101,6 @@ enum ServerPackage:
                 defaultVersion: options.version,
                 defaultStyle: options.style,
                 keepSwiftTests: options.keepSwiftTests,
-                throwingProcess: options.throwingProcess,
                 manifestPolicy: options.manifestPolicy
             )
 
@@ -121,7 +113,6 @@ enum ServerPackage:
             version: options.version,
             style: options.style,
             keepSwiftTests: options.keepSwiftTests,
-            throwingProcess: options.throwingProcess,
             manifestPolicy: options.manifestPolicy
         )
 

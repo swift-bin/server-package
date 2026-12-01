@@ -7,20 +7,17 @@ struct PackageWizard {
     let defaultVersion: Int
     let defaultStyle: PackageGenerationStyle
     let keepSwiftTests: Bool
-    let throwingProcess: Bool
     let manifestPolicy: PackageManifestPolicy
 
     init(
         defaultVersion: Int = 1,
         defaultStyle: PackageGenerationStyle = .prose,
         keepSwiftTests: Bool = false,
-        throwingProcess: Bool = false,
         manifestPolicy: PackageManifestPolicy = .replace
     ) {
         self.defaultVersion = defaultVersion
         self.defaultStyle = defaultStyle
         self.keepSwiftTests = keepSwiftTests
-        self.throwingProcess = throwingProcess
         self.manifestPolicy = manifestPolicy
     }
 
@@ -39,13 +36,6 @@ struct PackageWizard {
             return
         }
 
-        guard let throwingProcess =
-            try promptForThrowingProcess()
-        else {
-            cancel()
-            return
-        }
-
         guard let manifestPolicy =
             try promptForManifestPolicy()
         else {
@@ -58,7 +48,6 @@ struct PackageWizard {
             version: version,
             style: style,
             keepSwiftTests: keepSwiftTests,
-            throwingProcess: throwingProcess,
             manifestPolicy: manifestPolicy
         )
 
@@ -147,33 +136,6 @@ struct PackageWizard {
         )
     }
 
-    private func promptForThrowingProcess()
-        throws -> Bool?
-    {
-        try Terminal.choose(
-            "Process mode",
-            choices: [
-                TerminalMenuItem(
-                    id: false,
-                    title: "Non-throwing",
-                    caption:
-                        "Generate await process.run(). "
-                        + "The process handles and logs "
-                        + "runtime failure."
-                ),
-                TerminalMenuItem(
-                    id: true,
-                    title: "Throwing",
-                    caption:
-                        "Generate try await "
-                        + "process.throwing.run(). "
-                        + "Runtime failure propagates."
-                ),
-            ],
-            default: throwingProcess
-        )
-    }
-
     private func promptForManifestPolicy()
         throws -> PackageManifestPolicy?
     {
@@ -219,14 +181,6 @@ struct PackageWizard {
         print("  Version: v\(config.version)")
         print("  Style: \(config.style.rawValue)")
 
-        print(
-            "  Process: "
-            + (
-                config.throwingProcess
-                ? "throwing"
-                : "non-throwing"
-            )
-        )
 
         print(
             "  Package.swift: "

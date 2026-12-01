@@ -52,24 +52,54 @@ enum ServerPackageDefaults {
             // let aliasbank = LogAliasBank()
             let events: ServerEventCallback? = try? ServerEventLog.files(minimumLevel: config.logLevel)
             """,
+
+            5: """
+            import HTTP
+            import Server
+            import Loggers
+
+            let config = ServerConfig.externallyManagedProcess(logLevel: .info)
+            let logger = try? StandardLogger(
+                name: config.name,
+                minimumLevel: config.logLevel,
+                writeMode: .reset()
+            )
+            // Client addresses are left out of the event log by default; for stable
+            // pseudonyms pass `clients: .pseudonym { … }` (Observability's ClientPseudonyms).
+            let events: ServerEventCallback? = try? ServerEventLog.files(minimumLevel: config.logLevel)
+            """,
         ]
 
-        /// Latest state.swift template (current default).
-        // moved from import plate -> import Loggers (new lib)
+        /// Latest state.swift template (current default): state as a type.
         static let latest: String = """
-        import HTTP
-        import Server
         import Loggers
+        import Server
 
-        let config = ServerConfig.externallyManagedProcess(logLevel: .info)
-        let logger = try? StandardLogger(
-            name: config.name,
-            minimumLevel: config.logLevel,
-            writeMode: .reset()
-        )
-        // Client addresses are left out of the event log by default; for stable
-        // pseudonyms pass `clients: .pseudonym { … }` (Observability's ClientPseudonyms).
-        let events: ServerEventCallback? = try? ServerEventLog.files(minimumLevel: config.logLevel)
+        /// What the service needs before it serves. A required value is loaded with
+        /// `try`: if it is missing, the start fails and is recorded in
+        /// `<runtime>/startup.json` instead of the service running without it.
+        struct State: ServerProcess.State {
+            let config: ServerConfig
+            let logger: StandardLogger
+            let events: ServerEventCallback?
+
+            static func load() async throws -> Self {
+                let config = ServerConfig.externallyManagedProcess(
+                    logLevel: .info
+                )
+
+                return Self(
+                    config: config,
+                    logger: try config.runtime.logger(
+                        minimumLevel: config.logLevel
+                    ),
+                    events: try ServerEventLog.files(
+                        runtime: config.runtime,
+                        minimumLevel: config.logLevel
+                    )
+                )
+            }
+        }
         """
 
         /// All templates we consider "safe to auto-upgrade from".
@@ -133,15 +163,19 @@ enum ServerPackageDefaults {
             """
         ]
 
-        /// Latest app.swift template.
-        static let latest: String =
-            template(
-                throwingProcess: false
-            )
+        /// Latest bin.swift template: `ServerProcess.Main` loads the state and runs.
+        static let latest: String = """
+        import Server
 
+        @main
+        enum App: ServerProcess.Main {}
+        """
+
+        /// The app.swift shape before `ServerProcess.Main`, kept to recognize files
+        /// generated from it.
         static func template(
             throwingProcess: Bool,
-            eventsArgument: String = "events: events"
+            eventsArgument: String
         ) -> String {
             let run = throwingProcess
                 ? "try await process.throwing.run()"
@@ -166,13 +200,16 @@ enum ServerPackageDefaults {
             """
         }
 
-        /// Includes the latest templates from before `ServerEvent` replaced the activity callback.
+        /// Earlier app.swift templates: before `ServerEvent` (activity callback) and
+        /// before `ServerProcess.Main` (events passed by hand), both run styles.
         static var upgradeable: [String] {
-            previous.map { $1 } + [false, true].map {
-                template(
-                    throwingProcess: $0,
-                    eventsArgument: "activity: activity"
-                )
+            previous.map { $1 } + [false, true].flatMap { throwing in
+                ["activity: activity", "events: events"].map {
+                    template(
+                        throwingProcess: throwing,
+                        eventsArgument: $0
+                    )
+                }
             }
         }
     }

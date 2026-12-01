@@ -19,7 +19,6 @@ struct PackageConfig {
     let version: Int
     let style: PackageGenerationStyle
     let keepSwiftTests: Bool
-    let throwingProcess: Bool
     let manifestPolicy: PackageManifestPolicy
 
     let cwd = URL(
@@ -31,14 +30,12 @@ struct PackageConfig {
         version: Int = 1,
         style: PackageGenerationStyle = .prose,
         keepSwiftTests: Bool = false,
-        throwingProcess: Bool = false,
         manifestPolicy: PackageManifestPolicy = .replace
     ) {
         self.name = name
         self.version = version
         self.style = style
         self.keepSwiftTests = keepSwiftTests
-        self.throwingProcess = throwingProcess
         self.manifestPolicy = manifestPolicy
     }
 

@@ -25,7 +25,7 @@ enum TemplateFileKind:
         //     return "runtime.swift"
 
         case .app:
-            return "app.swift"
+            return "bin.swift"
         }
     }
 
@@ -36,6 +36,7 @@ enum TemplateFileKind:
 
         case .app:
             return [
+                "app.swift",
                 "runtime.swift",
             ]
         }
@@ -335,7 +336,7 @@ private func updateFile(
         print(colored)
         print("")
     } else {
-        // No textual diff, but we might still be renaming (runtime.swift -> app.swift).
+        // No textual diff, but we might still be renaming (app.swift or runtime.swift -> bin.swift).
         if existingURL != targetURL && !fm.fileExists(atPath: targetURL.path) {
             print("No content changes, but will create \(targetName) from \(existingName).")
         } else {
@@ -381,7 +382,7 @@ private func updateFile(
         maxBackupSets: 10
     )
 
-    // Always write to the canonical target (state.swift / app.swift).
+    // Always write to the canonical target (state.swift / bin.swift).
     let file = StandardWriter(targetURL)
     let result = try file.write(latest, options: options)
 
@@ -391,7 +392,7 @@ private func updateFile(
         print("Updated \(targetName) to latest template v\(latestVersion). \(result)")
     }
 
-    // --- extra step: suggest removing runtime.swift if app.swift now exists ---
+    // --- extra step: suggest removing a legacy entry file if bin.swift now exists ---
 
     // Only relevant for the app entrypoint.
     guard kind == .app else { return }
@@ -405,7 +406,7 @@ private func updateFile(
     }
 
     print("")
-    print("You now have app.swift:".ansi(.green))
+    print("You now have bin.swift:".ansi(.green))
     print("  \(targetURL.path)".ansi(.green))
     print("")
     print("Which means you can remove runtime.swift:".ansi(.yellow))
