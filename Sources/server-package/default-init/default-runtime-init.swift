@@ -36,6 +36,22 @@ enum ServerPackageDefaults {
             // let aliasbank = LogAliasBank()
             let activity: HTTPActivityCallback? = try? ServerActivityLog.files(minimumLevel: config.logLevel)
             """,
+
+            4: """
+            import HTTP
+            import Server
+            import Loggers
+
+            let config = ServerConfig.externallyManagedProcess(logLevel: .info)
+            let logger = try? StandardLogger(
+                name: config.name,
+                minimumLevel: config.logLevel,
+                writeMode: .reset()
+            )
+            // use for ip addr aliasing (log anonymization)
+            // let aliasbank = LogAliasBank()
+            let events: ServerEventCallback? = try? ServerEventLog.files(minimumLevel: config.logLevel)
+            """,
         ]
 
         /// Latest state.swift template (current default).
@@ -51,8 +67,8 @@ enum ServerPackageDefaults {
             minimumLevel: config.logLevel,
             writeMode: .reset()
         )
-        // use for ip addr aliasing (log anonymization)
-        // let aliasbank = LogAliasBank()
+        // Client addresses are left out of the event log by default; for stable
+        // pseudonyms pass `clients: .pseudonym { … }` (Observability's ClientPseudonyms).
         let events: ServerEventCallback? = try? ServerEventLog.files(minimumLevel: config.logLevel)
         """
 
